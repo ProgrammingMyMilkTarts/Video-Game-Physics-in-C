@@ -1,7 +1,14 @@
 #include <stdio.h>
 #define _USE_MATH_DEFINES
 #include <math.h>
-#include "ParticleSim.h"
+#include <stdlib.h>
+#include <time.h>
+
+
+typedef struct{
+    float x;
+    float y;
+} Vector2;
 
 #define NUM_RIGID_BODIES 1
 
@@ -61,7 +68,7 @@ void InitializeRigidBodies(){
     {   
         RigidBody *RigidBody = &rigidBodies[i];
 
-        RigidBody->position = (Vector2){rand()%50,rand()%50};
+        RigidBody->position = (Vector2){rand() % 50, rand() % 50 };
         RigidBody->angle = (rand()%360)/360.f * M_PI * 2;
         RigidBody->linearVelocity = (Vector2){0,0};
         RigidBody->angularVelocity = 0;
@@ -89,9 +96,49 @@ void ComputeForceAndTorque(RigidBody *RigidBody){
     RigidBody->torque = r.x * f.y - r.y * f.x;
 }
 
+void RunRigidBodySimulation(){
+    float totalSimTime = 10;
+    float currentTime =0;
+    float dt = 1;
 
+    srand((unsigned)time(NULL));
+    InitializeRigidBodies();
+    PrintRigidBodies();
+
+    while(currentTime<totalSimTime){
+        for (int i = 0; i < NUM_RIGID_BODIES; ++i)
+        {
+            RigidBody *rigidBody = &rigidBodies[i]; 
+            ComputeForceAndTorque(rigidBody); 
+
+            Vector2 LinearAcceleration = 
+                (Vector2){rigidBody->force.x/rigidBody->shape.mass
+                ,rigidBody->force.y/rigidBody->shape.mass};
+
+            rigidBody->linearVelocity.x += LinearAcceleration.x * dt;
+            rigidBody->linearVelocity.y += LinearAcceleration.y * dt;
+
+            rigidBody->position.x += rigidBody->linearVelocity.x * dt;
+            rigidBody->position.y += rigidBody->linearVelocity.y * dt;
+
+            float angularAcceleration = rigidBody->torque/
+                rigidBody->shape.momentOfInertia;
+            
+            rigidBody->angularVelocity += angularAcceleration * dt;
+            rigidBody->angle += rigidBody->angularVelocity * dt;
+
+        }           
+
+        PrintRigidBodies();
+        currentTime += dt;
+
+        
+
+    }
+}
 
 
 int main(void) {
+    RunRigidBodySimulation();
     return 0;
 }
